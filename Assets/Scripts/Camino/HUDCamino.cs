@@ -36,6 +36,9 @@ public class HUDCamino : MonoBehaviour
     private GestorCamino gestor;
     private float mensajeHasta;
     private int celdasAntes = -1;
+    private string aviso;
+    private Color colorMensaje;
+    private bool colorMensajeGuardado;
 
     private void Start()
     {
@@ -90,7 +93,19 @@ public class HUDCamino : MonoBehaviour
         }
 
         if (textoMensaje != null && Time.time > mensajeHasta && gestor.EstadoActual == GestorCamino.Estado.Jugando)
-            textoMensaje.text = "";
+            AplicarTexto(string.IsNullOrEmpty(aviso) ? "" : aviso, !string.IsNullOrEmpty(aviso));
+    }
+
+    /// <summary>
+    /// Texto que se queda en pantalla mientras siga activo (por ejemplo, al acercarse al borde).
+    /// Un mensaje puntual del gestor lo tapa hasta que se cumple su duración.
+    /// </summary>
+    public void FijarAviso(string texto)
+    {
+        aviso = texto;
+        if (textoMensaje == null || gestor == null) return;
+        if (Time.time <= mensajeHasta || gestor.EstadoActual != GestorCamino.Estado.Jugando) return;
+        AplicarTexto(string.IsNullOrEmpty(aviso) ? "" : aviso, !string.IsNullOrEmpty(aviso));
     }
 
     private void ActualizarCeldas(int actuales, int maximas)
@@ -126,8 +141,19 @@ public class HUDCamino : MonoBehaviour
     private void MostrarMensaje(string mensaje)
     {
         if (textoMensaje == null) return;
-        textoMensaje.text = mensaje;
+        AplicarTexto(mensaje, false);
         mensajeHasta = Time.time + duracionMensaje;
+    }
+
+    private void AplicarTexto(string mensaje, bool esAviso)
+    {
+        if (!colorMensajeGuardado)
+        {
+            colorMensaje = textoMensaje.color;
+            colorMensajeGuardado = true;
+        }
+        textoMensaje.text = mensaje;
+        textoMensaje.color = esAviso ? colorLlena : colorMensaje;
     }
 
     private void MostrarFinal(bool gano)

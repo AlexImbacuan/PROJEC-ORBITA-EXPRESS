@@ -29,6 +29,9 @@ public class DetectorGolpes : MonoBehaviour
 
     private void OnCollisionEnter(Collision choque)
     {
+        // El asteroide rompible avisa el golpe él mismo, al partirse.
+        if (choque.collider.GetComponentInParent<AsteroideRompible>() != null) return;
+
         if (Time.time - ultimoGolpe < tiempoEntreGolpes) return;
 
         float impacto = choque.relativeVelocity.magnitude;
@@ -40,6 +43,9 @@ public class DetectorGolpes : MonoBehaviour
 
         ultimoGolpe = Time.time;
         Golpe?.Invoke(impacto, normal);
+
+        if (choque.collider.GetComponentInParent<NaveCruce>() != null && SonidosNivel.Instancia != null)
+            SonidosNivel.Instancia.ReproducirGolpe();
 
         if (GestorEntregas.Instancia != null)
             GestorEntregas.Instancia.RegistrarGolpe((impacto - impactoMinimo) * danioPorImpacto);

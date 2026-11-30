@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 /// Reglas del nivel del camino:
 /// - La energía son celdas: cada golpe fuerte o cada caída a un hueco gasta una.
 /// - La pizza tiene una cuenta regresiva: si llega a 0, se pierde.
-/// - Al caer a un hueco se reaparece en el último punto de control.
+/// - Al caer a un hueco (o salirse del corredor, en el espacio) se reaparece en el último punto de control.
 /// - Se gana al llegar a la zona de entrega (Meta).
 /// Hay uno por escena.
 /// </summary>
@@ -36,8 +36,14 @@ public class GestorCamino : MonoBehaviour
     [SerializeField] private float segundosParaEntregar = 120f;
 
     [Header("Caídas")]
+    [Tooltip("En la montaña, bajar de alturaCaida es caer a un hueco. En el espacio se desactiva: la salida la avisa SalidaDeRuta.")]
+    [SerializeField] private bool usarAlturaComoCaida = true;
     [Tooltip("Si el jugador baja de esta altura, cayó a un hueco.")]
     [SerializeField] private float alturaCaida = -6f;
+    [Tooltip("Texto al reaparecer por una caída o por salirse de la ruta.")]
+    [SerializeField] private string mensajeCaida = "¡Caíste a un hueco!";
+    [Tooltip("El tiempo y el control no arrancan hasta Comenzar. Lo usa la tarjeta de inicio del espacio. En la montaña queda apagado.")]
+    [SerializeField] private bool esperarInicio;
 
     // Eventos para el HUD (o sonidos y efectos).
     public event Action<int, int> CeldasCambiaron;   // actuales, máximas
@@ -45,6 +51,8 @@ public class GestorCamino : MonoBehaviour
     public event Action<bool> NivelTerminado;         // true = ganó
 
     public Estado EstadoActual { get; private set; } = Estado.Jugando;
+    /// <summary>True mientras la tarjeta de inicio tapa el nivel y aún no se pulsó Enter.</summary>
+    public bool EnEspera { get; private set; }
     public int Celdas { get; private set; }
     public int CeldasMaximas => celdasMaximas;
     public float TiempoRestante { get; private set; }
@@ -82,6 +90,23 @@ public class GestorCamino : MonoBehaviour
         }
 
         CeldasCambiaron?.Invoke(Celdas, celdasMaximas);
+
+        if (esperarInicio)
+        {
+            EnEspera = true;
+            if (moto != null) moto.ControlActivo = false;
+            return;
+        }
+
+        Mostrar("¡Entrega la pizza antes de que se enfríe!");
+    }
+
+    /// <summary>Arranca el conteo y el control. Lo llama la tarjeta de inicio al pulsar Enter.</summary>
+    public void Comenzar()
+    {
+        if (!EnEspera || EstadoActual != Estado.Jugando) return;
+        EnEspera = false;
+        if (moto != null) moto.ControlActivo = true;
         Mostrar("¡Entrega la pizza antes de que se enfríe!");
     }
 
@@ -94,6 +119,8 @@ public class GestorCamino : MonoBehaviour
             return;
         }
 
+        if (EnEspera) return;
+
         TiempoRestante = Mathf.Max(0f, TiempoRestante - Time.deltaTime);
         if (TiempoRestante <= 0f)
         {
@@ -101,17 +128,24 @@ public class GestorCamino : MonoBehaviour
             return;
         }
 
-        if (!reapareciendo && AlturaJugador() < alturaCaida)
-            StartCoroutine(CaidaAlHueco());
+        if (usarAlturaComoCaida && !reapareciendo && AlturaJugador() < alturaCaida)
+            StartCoroutine(CaidaAlHueco(mensajeCaida));
     }
 
     // ------------------------------------------------------------------ energía
 
     private void AlGolpear(float impacto, Vector3 normal)
     {
-        if (EstadoActual != Estado.Jugando || reapareciendo) return;
+        if (EnEspera || EstadoActual != Estado.Jugando || reapareciendo) return;
         if (normal.y > umbralAterrizaje) return; // aterrizaje, no choque
         PerderCelda("¡Golpe!");
+    }
+
+    /// <summary>Golpe que no pasa por DetectorGolpes, como un asteroide que se rompe.</summary>
+    public void NotificarGolpe(string motivo = "¡Golpe!")
+    {
+        if (EnEspera || EstadoActual != Estado.Jugando || reapareciendo) return;
+        PerderCelda(motivo);
     }
 
     private void PerderCelda(string motivo)
@@ -134,11 +168,18 @@ public class GestorCamino : MonoBehaviour
         return repartidor.Montado && moto != null ? moto.transform.position.y : repartidor.transform.position.y;
     }
 
-    private IEnumerator CaidaAlHueco()
+    /// <summary>Lo llama SalidaDeRuta cuando el jugador abandona el corredor de vuelo.</summary>
+    public void NotificarSalida(string mensaje = null)
+    {
+        if (EnEspera || EstadoActual != Estado.Jugando || reapareciendo) return;
+        StartCoroutine(CaidaAlHueco(string.IsNullOrEmpty(mensaje) ? mensajeCaida : mensaje));
+    }
+
+    private IEnumerator CaidaAlHueco(string motivo)
     {
         reapareciendo = true;
         invulnerableHasta = 0f;
-        PerderCelda("¡Caíste a un hueco!");
+        PerderCelda(motivo);
         if (EstadoActual != Estado.Jugando) { reapareciendo = false; yield break; }
 
         yield return new WaitForSeconds(0.6f);
@@ -162,7 +203,7 @@ public class GestorCamino : MonoBehaviour
     /// <summary>Lo llama una ZonaCamino de tipo PuntoControl.</summary>
     public void RegistrarPuntoControl(Transform punto)
     {
-        if (EstadoActual != Estado.Jugando || punto == puntoControl) return;
+        if (EnEspera || EstadoActual != Estado.Jugando || punto == puntoControl) return;
         puntoControl = punto;
         Mostrar("Punto de control");
     }
@@ -188,7 +229,7 @@ public class GestorCamino : MonoBehaviour
     /// <summary>Lo llama la ZonaCamino de tipo Meta.</summary>
     public void LlegarAMeta()
     {
-        if (EstadoActual != Estado.Jugando) return;
+        if (EnEspera || EstadoActual != Estado.Jugando) return;
         EstadoActual = Estado.Ganado;
         if (moto != null) moto.ControlActivo = false;
         int seg = Mathf.CeilToInt(TiempoRestante);
