@@ -42,7 +42,7 @@ public class AsteroideRompible : MonoBehaviour
         float localX = Mathf.Clamp(origen.x + Mathf.Sin(reloj * 0.9f + fase) * 6f, -13.5f, 13.5f);
         Vector3 pos = new Vector3(
             localX + AnilloOscilante.Desplazamiento,
-            origen.y + Mathf.Cos(t * 0.7f) * deriva.y,
+            origen.y + Mathf.Cos(t * 0.7f) * deriva.y + AnilloOscilante.DesplazamientoVertical,
             origen.z + Mathf.Sin(t * 0.5f) * deriva.z);
         cuerpo.MovePosition(pos);
         cuerpo.MoveRotation(cuerpo.rotation * Quaternion.Euler(giro * Time.fixedDeltaTime));

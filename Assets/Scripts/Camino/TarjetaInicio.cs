@@ -15,7 +15,7 @@ public class TarjetaInicio : MonoBehaviour
     [SerializeField] private string mensaje =
         "Esquiva los asteroides y las naves para entregar la pizza\n\n" +
         "No salgas del camino o golpearás con la lluvia de meteoritos\n\n" +
-        "Usa el mouse para ir hacia arriba o abajo";
+        "Usa el mouse para ir hacia arriba o abajo y para apuntar. Click o Espacio dispara";
 
     [SerializeField] private string pie = "Presiona Enter para iniciar";
 

@@ -35,6 +35,7 @@ public class HUDCamino : MonoBehaviour
 
     private GestorCamino gestor;
     private float mensajeHasta;
+    private float retrasoFinal;
     private int celdasAntes = -1;
     private string aviso;
     private Color colorMensaje;
@@ -156,9 +157,22 @@ public class HUDCamino : MonoBehaviour
         textoMensaje.color = esAviso ? colorLlena : colorMensaje;
     }
 
+    /// <summary>La pantalla de victoria espera estos segundos. La usa la entrada al planeta.</summary>
+    public void RetrasarFinal(float segundos)
+    {
+        retrasoFinal = Mathf.Max(retrasoFinal, segundos);
+    }
+
     private void MostrarFinal(bool gano)
     {
         if (panelFinal == null) return;
+        StartCoroutine(MostrarFinalTrasEspera(gano));
+    }
+
+    private IEnumerator MostrarFinalTrasEspera(bool gano)
+    {
+        if (gano && retrasoFinal > 0f)
+            yield return new WaitForSeconds(retrasoFinal);
         if (tituloFinal != null)
         {
             tituloFinal.text = gano ? "¡PIZZA ENTREGADA!" : "ENTREGA FALLIDA";

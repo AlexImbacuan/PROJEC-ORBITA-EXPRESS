@@ -22,11 +22,12 @@ public class ManchaNebulosa : MonoBehaviour
         if (!enEspera) reloj += Time.deltaTime;
 
         float corredor = AnilloOscilante.Desplazamiento;
+        float alto = AnilloOscilante.DesplazamientoVertical;
         for (int i = 0; i < manchas.Count; i++)
         {
             float localX = Mathf.Clamp(origenes[i].x + Mathf.Sin(reloj * 0.55f + fases[i]) * 5f, -10f, 10f);
             Vector3 origen = origenes[i];
-            manchas[i].position = new Vector3(localX + corredor, origen.y, origen.z);
+            manchas[i].position = new Vector3(localX + corredor, origen.y + alto, origen.z);
             manchas[i].Rotate(0f, giros[i] * Time.deltaTime, 0f, Space.World);
         }
     }

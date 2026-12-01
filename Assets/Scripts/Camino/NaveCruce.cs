@@ -41,7 +41,7 @@ public class NaveCruce : MonoBehaviour
         float ahora = Mathf.PingPong(reloj * velocidad, recorrido) - amplitud;
 
         Vector3 eje = cruzarEnHorizontal ? Vector3.right : Vector3.up;
-        Vector3 destino = origen + eje * ahora;
+        Vector3 destino = origen + eje * ahora + Vector3.up * AnilloOscilante.DesplazamientoVertical;
 
         float sentido = ahora - antes;
         if (Mathf.Abs(sentido) < 0.0001f) sentido = 1f;
