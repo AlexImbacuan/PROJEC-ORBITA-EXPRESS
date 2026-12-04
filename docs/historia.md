@@ -42,8 +42,20 @@ Al entregar el último pedido intacto y caliente en el destino final, aseguras l
 | 1. Intro | `CimaMontana` | El repartidor descansa en la cima de una montaña nevada. Lo llaman por la emergencia y se lanza del risco para llegar rápido al trabajo. |
 | 2. Menú | `MenuPrincipal` | El jugador escribe su nombre: es su **credencial de repartidor**. |
 | 3. Salida | `PruebaEntregas` (cinemática) | Llega a la pizzería. El Jefe le escribe: *"¡Apúrate, que la pizza se enfría y no podemos regalar más pizzas!"*. Recoge los pedidos, se sube a la moto y despega. |
-| 4. Juego | `Nivel1` | Primera ruta de entregas en la colonia helada donde está la pizzería. |
-| 5. Final | Pantalla de fin de ruta **(propuesta)** | Estrellas, propinas y un mensaje del Jefe según el resultado. |
+| 4. Juego | `Nivel1` → `NivelCamino` → `NivelLuna` → `NivelEspacio` | La ruta crítica por cuatro niveles (ver *Orden de los niveles*). |
+| 5. Fin de cada nivel | Pantalla de fin de nivel | Estrellas, puntos y un mensaje del Jefe según el resultado. Enter pasa al nivel siguiente, R repite y Esc vuelve al menú. |
+| 6. Cierre del turno | Pantalla de fin del último nivel | Resumen con los puntos totales y las estrellas promedio de la ruta completa. |
+
+## Orden de los niveles
+
+| # | Escena | Nombre en pantalla | Tipo | Mundo |
+|---|---|---|---|---|
+| 1 | `Nivel1` | Planeta helado | Entregas (3 clientes) | Planetas helados |
+| 2 | `NivelCamino` | Camino de la montaña | Recorrido con meta, tiempo y celdas de energía | Planetas helados |
+| 3 | `NivelLuna` | Luna Quesito | Entregas (3 clientes) con rampas, cráteres y rocas | Lunas de baja gravedad |
+| 4 | `NivelEspacio` | Campo de asteroides | Recorrido con meta, tiempo y celdas de energía | Campos de asteroides |
+
+El orden sigue la historia (de la colonia helada hacia el vacío) y la dificultad va subiendo. Está en `Assets/Resources/ConfiguracionJuego.asset`, en la lista **Niveles**: para cambiarlo basta reordenar esa lista (y que las escenas estén en Build Profiles). Al ganar un nivel, el juego pasa al siguiente en esa lista; el último cierra el turno.
 
 ## Mundos y mecánicas
 
@@ -76,6 +88,6 @@ Humor ligero, estilo caricatura. La presión es cómica (el Jefe gruñón, el qu
 ## Ideas pendientes **(propuesta)**
 
 - Nombre del planeta helado donde está la pizzería.
-- Mensajes del Jefe según el resultado: 5 estrellas → *"¡Por fin alguien competente!"*; 1 estrella → *"Esa pizza la vas a pagar tú."*
+- Efectos de sonido que faltan: motor de la moto, pasos, interfaz, recoger y entregar con sonido propio. Hoy suenan la música, el viento, los golpes, el aviso de mensaje y la fanfarria final, con los clips que ya estaban en el proyecto.
 - Frases cortas de cada cliente al recibir el pedido.
 - Mostrar el lema en el menú, debajo del título.
