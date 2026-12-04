@@ -44,8 +44,11 @@ public class DetectorGolpes : MonoBehaviour
         ultimoGolpe = Time.time;
         Golpe?.Invoke(impacto, normal);
 
+        // El nivel del espacio ya tiene su sonido para las naves; en el resto del juego suena AudioJuego.
         if (choque.collider.GetComponentInParent<NaveCruce>() != null && SonidosNivel.Instancia != null)
             SonidosNivel.Instancia.ReproducirGolpe();
+        else
+            AudioJuego.Golpe();
 
         if (GestorEntregas.Instancia != null)
             GestorEntregas.Instancia.RegistrarGolpe((impacto - impactoMinimo) * danioPorImpacto);

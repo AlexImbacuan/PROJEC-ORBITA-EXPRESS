@@ -21,6 +21,9 @@ EditorBuildSettings:
     path: Assets/Scenes/NivelCamino.unity
     guid: 04600555a3d0ab64b827e166a86a3c78
   - enabled: 1
+    path: Assets/Scenes/NivelLuna.unity
+    guid: 5800f133d501e26478692d4bb1f1e6dd
+  - enabled: 1
     path: Assets/Scenes/NivelEspacio.unity
     guid: b0825e3f61a3724ce507f91b23d45678
   m_configObjects:

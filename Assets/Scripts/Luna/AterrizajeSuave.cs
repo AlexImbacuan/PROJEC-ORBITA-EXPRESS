@@ -110,6 +110,7 @@ public class AterrizajeSuave : MonoBehaviour
         if (danio > 0.5f)
         {
             gestor.RegistrarGolpe(danio);
+            AudioJuego.Golpe();
             gestor.Mostrar($"¡Aterrizaje brusco! Estado de la caja: {gestor.Integridad:0}%");
         }
         else if (inclinacion <= inclinacionPerfecta && impacto <= impactoPerfecto && caida >= caidaParaFelicitar)
