@@ -31,6 +31,9 @@ Al entregar el último pedido intacto y caliente en el destino final, aseguras l
 | **Sra. Luna** | Cliente | Nivel 1 |
 | **Don Cometa** | Cliente | Nivel 1 |
 | **Familia Estrella** | Cliente | Nivel 1 |
+| **Capitana Eclipse** | Cliente: piloto de patrulla lunar **(propuesta)** | Nivel Luna |
+| **Profesor Cráter** | Cliente: geólogo de la base **(propuesta)** | Nivel Luna |
+| **Doña Nova** | Cliente: la dueña de la última cúpula, la más lejana **(propuesta)** | Nivel Luna |
 
 ## Cómo se cuenta la historia en el juego
 
@@ -51,6 +54,14 @@ Cada mundo de la historia tiene una mecánica que lo justifica:
 | **Planetas helados** | Antiguas bases científicas cubiertas de hielo. La sucursal de Órbita Express está en una de ellas. | Poca fricción: los giros bruscos hacen derrapar la moto y golpear la caja (Physic Material con poca fricción). |
 | **Lunas de baja gravedad** | Satélites rocosos llenos de cráteres y rampas. | Cada rampa lanza la moto por los aires y hay que controlar la inclinación para aterrizar sin dañar la pizza (gravedad variable). |
 | **Campos de asteroides** | Tramos de vacío entre planetas. | El tiempo corre y el frío del espacio enfría el pedido más rápido si pierdes impulso esquivando rocas. |
+
+### Nivel Luna: Luna Quesito **(propuesta)**
+
+Escena `NivelLuna` (independiente; el orden de niveles lo define el equipo). Luna rocosa de gravedad baja (0,37 g) con rampas, cráteres y cúpulas. El Jefe avisa por mensaje: *"¡Gravedad baja! En el aire, W y S inclinan la moto. Aterriza plano o la pizza se arruina"*.
+
+- En el aire, **W** baja el morro y **S** lo sube.
+- Al aterrizar, el daño a la caja depende de la inclinación y de la velocidad de impacto; un aterrizaje plano y suave da *"¡Aterrizaje perfecto!"*.
+- Clientes en orden: Capitana Eclipse, Profesor Cráter y Doña Nova.
 
 ## Reglas del mundo (para que todo sea coherente)
 
