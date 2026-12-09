@@ -2292,6 +2292,9 @@ MonoBehaviour:
   escenaSiguiente: MenuPrincipal
   director: {fileID: 455721786}
   cinematicaPizzeria: {fileID: 0}
+  segundoDeSalida: 22.4
+  precargar: 1
+  fundidoAudio: 0.5
   permitirSaltar: 1
   esperaAntesDePermitirSaltar: 1
 --- !u!1 &482977125
