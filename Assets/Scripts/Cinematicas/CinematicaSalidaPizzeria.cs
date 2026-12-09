@@ -56,6 +56,18 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
     [Tooltip("Material de partícula para la nieve que levanta la moto al despegar.")]
     [SerializeField] private Material materialNieve;
 
+    [Header("Faro de la moto (se enciende al subirse)")]
+    [Tooltip("Posición del faro respecto a la moto (z = adelante). Es la carcasa ovalada del frente.")]
+    [SerializeField] private Vector3 posicionFaro = new Vector3(0f, 0.84f, 0.95f);
+    [Tooltip("Ancho y alto de la lente que brilla.")]
+    [SerializeField] private Vector2 tamanoLenteFaro = new Vector2(0.3f, 0.17f);
+    [SerializeField] private Color colorFaro = new Color(1f, 0.95f, 0.82f);
+    [SerializeField] private float intensidadFaro = 8f;
+    [SerializeField] private float alcanceFaro = 30f;
+    [SerializeField] private float anguloFaro = 55f;
+    [Tooltip("Segundos después de subirse en los que se enciende.")]
+    [SerializeField] private float esperaEncendido = 0.35f;
+
     [Header("Interfaz")]
     [SerializeField] private SubtituloMensaje subtitulo;
     [SerializeField] private CanvasGroup fundido;
@@ -117,6 +129,8 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
     private Vector3 posicionPuerta;
     private readonly List<TrailRenderer> estelas = new List<TrailRenderer>();
     private Light luzPropulsor;
+    private Light faro;
+    private Material materialLente;
 
     /// <summary>True cuando terminó la cinemática.</summary>
     public bool Terminada { get; private set; }
@@ -296,6 +310,7 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
         rbMoto.position = motoEstacionada.position;
         rbMoto.rotation = motoEstacionada.rotation;
         CrearPropulsores();
+        CrearFaro();
 
         if (puerta != null) posicionPuerta = puerta.localPosition;
         if (interiorIluminado != null) interiorIluminado.SetActive(false);
@@ -488,6 +503,87 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
         conductor.EntradaBloqueada = true;
         if (!conductor.SubirA(moto))
             Debug.LogWarning("La cinemática no pudo subir al repartidor a la moto (revisa el Asiento).", this);
+
+        StartCoroutine(EncenderFaro()); // "prendí la moto"
+    }
+
+    /// <summary>Faro delantero: un foco que ilumina hacia adelante y una lente que brilla. Empieza apagado.</summary>
+    private void CrearFaro()
+    {
+        var raiz = new GameObject("Faro");
+        Quaternion rotacionFaro = Quaternion.Euler(6f, 0f, 0f); // un poco hacia el suelo
+
+        // Va colgado del "Modelo" (el que flota, se mece y se inclina con BalanceoFlotante),
+        // para que la luz siga cada movimiento de la moto. posicionFaro está en ejes de la moto,
+        // así que se pasa a los ejes del Modelo en reposo (el Modelo está girado dentro de la moto).
+        var balanceo = moto.GetComponentInChildren<BalanceoFlotante>();
+        if (balanceo != null)
+        {
+            Quaternion inversa = Quaternion.Inverse(balanceo.RotacionReposo);
+            raiz.transform.SetParent(balanceo.transform, false);
+            raiz.transform.localPosition = inversa * (posicionFaro - balanceo.PosicionReposo);
+            raiz.transform.localRotation = inversa * rotacionFaro;
+        }
+        else
+        {
+            raiz.transform.SetParent(moto.transform, false);
+            raiz.transform.localPosition = posicionFaro;
+            raiz.transform.localRotation = rotacionFaro;
+        }
+
+        // Lente: un disco ovalado que se ilumina.
+        var lente = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        lente.name = "Lente";
+        Destroy(lente.GetComponent<Collider>());
+        lente.transform.SetParent(raiz.transform, false);
+        lente.transform.localScale = new Vector3(tamanoLenteFaro.x, tamanoLenteFaro.y, 0.04f);
+        materialLente = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        materialLente.SetColor("_BaseColor", new Color(0.25f, 0.25f, 0.27f));
+        materialLente.SetFloat("_Smoothness", 0.9f);
+        materialLente.EnableKeyword("_EMISSION");
+        materialLente.SetColor("_EmissionColor", Color.black);
+        lente.GetComponent<Renderer>().sharedMaterial = materialLente;
+
+        // Foco que ilumina el camino.
+        var luz = new GameObject("Luz_Faro");
+        luz.transform.SetParent(raiz.transform, false);
+        luz.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+        faro = luz.AddComponent<Light>();
+        faro.type = LightType.Spot;
+        faro.color = colorFaro;
+        faro.range = alcanceFaro;
+        faro.spotAngle = anguloFaro;
+        faro.innerSpotAngle = anguloFaro * 0.5f;
+        faro.shadows = LightShadows.None;
+        faro.intensity = 0f;
+    }
+
+    /// <summary>Se enciende con un par de parpadeos, como cuando arranca un motor, y queda prendido.</summary>
+    private IEnumerator EncenderFaro()
+    {
+        if (faro == null) yield break;
+        yield return new WaitForSeconds(esperaEncendido);
+
+        // (encendido, segundos)
+        float[] parpadeos = { 1f, 0.06f, 0f, 0.09f, 0.7f, 0.05f, 0f, 0.14f };
+        for (int i = 0; i < parpadeos.Length; i += 2)
+        {
+            AjustarFaro(parpadeos[i]);
+            yield return new WaitForSeconds(parpadeos[i + 1]);
+        }
+
+        for (float t = 0f; t < 0.25f; t += Time.deltaTime)
+        {
+            AjustarFaro(Suavizar(t / 0.25f));
+            yield return null;
+        }
+        AjustarFaro(1f);
+    }
+
+    private void AjustarFaro(float nivel)
+    {
+        if (faro != null) faro.intensity = intensidadFaro * nivel;
+        if (materialLente != null) materialLente.SetColor("_EmissionColor", colorFaro * (4f * nivel));
     }
 
     /// <summary>La moto se eleva, levanta nieve y enciende los propulsores.</summary>

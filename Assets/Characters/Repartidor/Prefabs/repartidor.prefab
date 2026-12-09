@@ -73,6 +73,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6260dea94dd3c354c92d6f732aeba691, type: 3}
       insertIndex: -1
       addedObject: {fileID: -6538147940276278016}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6260dea94dd3c354c92d6f732aeba691, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4761983732028434913}
     - targetCorrespondingSourceObject: {fileID: -4381428863130296519, guid: 6260dea94dd3c354c92d6f732aeba691, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4997298942314274521}
@@ -178,3 +181,31 @@ MonoBehaviour:
   bajadaPuntoTorso: -3.74
   avancePuntoTorso: -4.25
   pesoCabeza: 1
+--- !u!114 &4761983732028434913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8098932191930086509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d9ecf62a06439c41adfd0924d543323, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SonidoPasos
+  pisadas:
+  - {fileID: 8300000, guid: cdebfdd0eb6d52047858afa1b67fbd92, type: 3}
+  - {fileID: 8300000, guid: f5fb66056d65ff5459ce91e8fc46a4ee, type: 3}
+  - {fileID: 8300000, guid: 9cc754f1bf3b1df4aba45298af33652f, type: 3}
+  - {fileID: 8300000, guid: 774f5f0722ee3f54da3bc3d6f2d19066, type: 3}
+  - {fileID: 8300000, guid: 48a86004c27234447aeacc1f4542ba69, type: 3}
+  volumenCaminando: 0.35
+  volumenCorriendo: 0.75
+  velocidadMinima: 0.6
+  velocidadCorrer: 4.5
+  margenApoyo: 0.04
+  alturaLevantar: 0.06
+  tiempoMinimoEntrePasos: 0.15
+  capasSuelo:
+    serializedVersion: 2
+    m_Bits: 4294967295
