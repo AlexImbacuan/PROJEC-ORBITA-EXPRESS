@@ -1,6 +1,6 @@
 # Project Órbita Express
 
-Proyecto de Unity desarrollado para el **Taller 2**.
+Proyecto de Unity desarrollado para el curso desarrollo de videojuegos.
 
 ## Descripción
 
@@ -14,6 +14,9 @@ resbaladizo, lunas de baja gravedad, campos de asteroides y otros entornos que
 cambian la forma de manejar. El jugador debe entregar cada pedido a tiempo y en
 buen estado antes de que se enfríe o se dañe. El nivel termina cuando se
 completa la última entrega de la ruta.
+
+La historia completa del juego (personajes, mundos y cómo se cuenta en cada
+escena) está en [docs/historia.md](docs/historia.md).
 
 **Temas aplicados:** físicas (Rigidbody, colliders, Physic Materials, gravedad
 variable), personaje animado con Animator, prefabs, sistemas de partículas,
@@ -65,6 +68,7 @@ Las carpetas `Library/`, `Temp/`, `Logs/` y `UserSettings/` son generadas localm
 - **uGUI** (`com.unity.ugui`)
 - **Visual Scripting** (`com.unity.visualscripting`)
 - **Test Framework** (`com.unity.test-framework`)
+- **MCP for Unity** (`com.coplaydev.unity-mcp`, versión fija `v10.3.0`): permite conectar una IA al editor. Es opcional usarlo; para configurarlo ver [docs/configurar-mcp.md](docs/configurar-mcp.md).
 
 ## Convenciones de trabajo
 
