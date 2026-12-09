@@ -31,20 +31,21 @@ public class IntroEntregas : MonoBehaviour
     {
         if (subtitulo == null || GestorEntregas.Instancia == null) yield break;
 
+        subtitulo.UsarBoton();
         yield return new WaitForSeconds(esperaInicial);
+        bool hayExtra = !string.IsNullOrEmpty(mensajeExtra);
+
         AudioJuego.Aviso();
         yield return subtitulo.Mostrar(remitente, Texto(mensaje), tiempoEscribiendo);
-        yield return new WaitForSeconds(tiempoLectura);
-        yield return subtitulo.Ocultar(0.4f);
+        yield return subtitulo.EsperarSiguiente(hayExtra ? "SIGUIENTE" : "¡A TRABAJAR!");
 
-        if (!string.IsNullOrEmpty(mensajeExtra))
+        if (hayExtra)
         {
-            yield return new WaitForSeconds(0.3f);
             AudioJuego.Aviso();
-            yield return subtitulo.Mostrar(remitente, Texto(mensajeExtra), tiempoEscribiendo * 0.6f);
-            yield return new WaitForSeconds(tiempoLectura);
-            yield return subtitulo.Ocultar(0.4f);
+            yield return subtitulo.Mostrar(remitente, Texto(mensajeExtra), tiempoEscribiendo * 0.5f);
+            yield return subtitulo.EsperarSiguiente("¡A TRABAJAR!");
         }
+        yield return subtitulo.Ocultar(0.3f);
 
         var repartidor = FindAnyObjectByType<ConductorMoto>();
         bool aPie = repartidor != null && !repartidor.Montado;

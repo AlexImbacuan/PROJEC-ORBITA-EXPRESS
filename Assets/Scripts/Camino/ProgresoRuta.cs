@@ -30,10 +30,16 @@ public class ProgresoRuta : MonoBehaviour
     /// <summary>Hacia dónde hay que ir ahora (null si no hay objetivo). Lo usa la flecha 3D.</summary>
     public Vector3? Objetivo { get; private set; }
 
+    /// <summary>Si se fija, el objetivo es este (por ejemplo la compuerta de la nave al final). Null = el normal.</summary>
+    public Vector3? ObjetivoForzado { get; set; }
+    /// <summary>Texto de la distancia cuando hay ObjetivoForzado (por ejemplo "COMPUERTA").</summary>
+    public string NombreForzado { get; set; }
+
     private GestorCamino camino;
     private GestorEntregas entregas;
     private PuntoRecogida recogida;
     private ControladorMoto moto;
+    private ControladorVuelo vuelo;
     private Rigidbody rbMoto;
     private ConductorMoto repartidor;
     private Camera camara;
@@ -77,6 +83,7 @@ public class ProgresoRuta : MonoBehaviour
         recogida = FindAnyObjectByType<PuntoRecogida>();
         moto = FindAnyObjectByType<ControladorMoto>();
         rbMoto = moto != null ? moto.GetComponent<Rigidbody>() : null;
+        vuelo = moto != null ? moto.GetComponent<ControladorVuelo>() : null;
         repartidor = FindAnyObjectByType<ConductorMoto>();
         camara = Camera.main;
         if ((camino == null && entregas == null) || moto == null) { enabled = false; return; }
@@ -167,6 +174,11 @@ public class ProgresoRuta : MonoBehaviour
         string resumen;
         if (camino != null) ActualizarCamino(pos, out objetivo, out pasados, out resumen);
         else ActualizarEntregas(pos, out objetivo, out pasados, out resumen);
+        if (ObjetivoForzado.HasValue)
+        {
+            objetivo = ObjetivoForzado;
+            if (!string.IsNullOrEmpty(NombreForzado)) resumen = NombreForzado;
+        }
         Objetivo = objetivo;
 
         progresoMostrado = Mathf.Lerp(progresoMostrado, progreso, 1f - Mathf.Exp(-6f * Time.deltaTime));
@@ -199,7 +211,8 @@ public class ProgresoRuta : MonoBehaviour
 
         // Velocidad.
         Vector3 v = aPie ? Vector3.zero : (rbMoto != null ? rbMoto.linearVelocity : Vector3.zero);
-        float rapidez = Plano(v).magnitude;
+        // Volando (nivel del espacio) cuenta también subir y bajar.
+        float rapidez = vuelo != null && vuelo.enabled ? v.magnitude : Plano(v).magnitude;
         velocidadMostrada = Mathf.Lerp(velocidadMostrada, rapidez, 1f - Mathf.Exp(-8f * Time.deltaTime));
         textoVelocidad.text = Mathf.RoundToInt(velocidadMostrada * 3.6f).ToString();
         float lleno = Mathf.Clamp01(velocidadMostrada / velocidadReferencia) * segmentosVelocidad.Count;
@@ -220,6 +233,12 @@ public class ProgresoRuta : MonoBehaviour
             if (progreso / largo >= fraccionControles[i] - 0.005f) pasados++;
         resumen = $"CONTROLES {pasados}/{fraccionControles.Count}";
         objetivo = camino.EstadoActual == GestorCamino.Estado.Ganado ? (Vector3?)null : puntos[Mathf.Min(pasados + 1, puntos.Count - 1)];
+        if (camino.EnLlegada)
+        {
+            progreso = largo;
+            objetivo = null;
+            resumen = "¡LLEGASTE!";
+        }
     }
 
     private void ActualizarEntregas(Vector3 pos, out Vector3? objetivo, out int pasados, out string resumen)
@@ -341,6 +360,8 @@ public class ProgresoRuta : MonoBehaviour
         img.rectTransform.pivot = ancla;
         if (panelDeReferencia != null)
         {
+            // Junto a los demás paneles: así lo que se dibuja encima (tarjeta de inicio) los sigue tapando.
+            img.transform.SetSiblingIndex(panelDeReferencia.transform.GetSiblingIndex() + 1);
             img.sprite = panelDeReferencia.sprite;
             img.type = panelDeReferencia.type;
             img.color = panelDeReferencia.color;

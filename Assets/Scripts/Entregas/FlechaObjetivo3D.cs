@@ -16,6 +16,8 @@ public class FlechaObjetivo3D : MonoBehaviour
     [SerializeField] private float tamano = 1.2f;
     [Tooltip("A esta distancia (m) del destino la flecha se esconde: ya llegaste.")]
     [SerializeField] private float distanciaLlegada = 6f;
+    [Tooltip("Solo se muestra cuando hay un objetivo forzado (por ejemplo la compuerta al final del espacio).")]
+    [SerializeField] private bool soloConObjetivoForzado;
 
     private ConductorMoto repartidor;
     private ControladorMoto moto;
@@ -42,7 +44,7 @@ public class FlechaObjetivo3D : MonoBehaviour
         Transform ancla = repartidor != null && repartidor.Montado && moto != null ? moto.transform
                         : repartidor != null ? repartidor.transform : null;
 
-        Vector3? objetivo = ruta != null ? ruta.Objetivo : null;
+        Vector3? objetivo = ruta != null && (!soloConObjetivoForzado || ruta.ObjetivoForzado.HasValue) ? ruta.Objetivo : null;
         bool visible = ancla != null && objetivo.HasValue;
         float metros = 0f;
         Vector3 hacia = Vector3.forward;

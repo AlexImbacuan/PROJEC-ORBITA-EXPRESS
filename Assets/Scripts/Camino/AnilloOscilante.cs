@@ -23,7 +23,13 @@ public class AnilloOscilante : MonoBehaviour
     [Tooltip("Segundos de un ciclo completo de subida y bajada. Distinto al lateral para que no repita la misma diagonal.")]
     [SerializeField] private float periodoVertical = 17f;
 
+    [Tooltip("Las rocas del anillo tienen choque: rozarlas cuenta como golpe.")]
+    [SerializeField] private bool rocasChocables = true;
+    [Tooltip("Tamaño del choque de cada roca respecto a su tamaño visible (menor = más permisivo).")]
+    [Range(0.3f, 1f)] [SerializeField] private float tamanoChoque = 0.7f;
+
     private Vector3 origenAnillo;
+    private Rigidbody cuerpo;
     private Transform corredor;
     private Vector3 origenCorredor;
     private float reloj;
@@ -31,6 +37,7 @@ public class AnilloOscilante : MonoBehaviour
     private void Awake()
     {
         origenAnillo = transform.position;
+        if (rocasChocables) PonerChoques();
         var salida = FindFirstObjectByType<SalidaDeRuta>();
         if (salida == null) return;
         corredor = salida.transform;
@@ -55,8 +62,31 @@ public class AnilloOscilante : MonoBehaviour
         DesplazamientoVertical = alto;
 
         Vector3 vaiven = new Vector3(lado, alto, 0f);
-        transform.position = origenAnillo + vaiven;
+        if (cuerpo != null) cuerpo.MovePosition(origenAnillo + vaiven);
+        else transform.position = origenAnillo + vaiven;
         if (corredor != null)
             corredor.position = origenCorredor + vaiven;
+    }
+
+    /// <summary>
+    /// Una esfera de choque por roca y un Rigidbody cinemático en el anillo,
+    /// para que se mueva junto con sus choques sin costo extra.
+    /// </summary>
+    private void PonerChoques()
+    {
+        foreach (MeshFilter filtro in GetComponentsInChildren<MeshFilter>())
+        {
+            if (filtro.sharedMesh == null || filtro.GetComponent<Collider>() != null) continue;
+            var esfera = filtro.gameObject.AddComponent<SphereCollider>();
+            Bounds b = filtro.sharedMesh.bounds;
+            esfera.center = b.center;
+            esfera.radius = Mathf.Min(b.extents.x, b.extents.y, b.extents.z) * tamanoChoque
+                            + (Mathf.Max(b.extents.x, b.extents.y, b.extents.z) - Mathf.Min(b.extents.x, b.extents.y, b.extents.z)) * 0.25f * tamanoChoque;
+        }
+        cuerpo = GetComponent<Rigidbody>();
+        if (cuerpo == null) cuerpo = gameObject.AddComponent<Rigidbody>();
+        cuerpo.isKinematic = true;
+        cuerpo.useGravity = false;
+        cuerpo.interpolation = RigidbodyInterpolation.Interpolate;
     }
 }

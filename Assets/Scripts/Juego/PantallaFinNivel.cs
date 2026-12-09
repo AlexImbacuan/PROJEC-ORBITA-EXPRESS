@@ -35,7 +35,8 @@ public class PantallaFinNivel : MonoBehaviour
     private GestorCamino camino;
     private readonly List<int> estrellasEntregas = new List<int>();
 
-    private string escena;
+    private string escena;      // la escena cargada (para repetir)
+    private string nivel;       // el nivel al que pertenece (una copia de prueba cuenta como el original)
     private string siguiente;
     private bool gano;
     private bool mostrando;
@@ -46,9 +47,16 @@ public class PantallaFinNivel : MonoBehaviour
 
     private static Sprite spriteEstrella;
 
+    /// <summary>
+    /// Segundos extra antes de mostrar la pantalla al ganar, para que se vea una animación de llegada
+    /// (por ejemplo el atraque en la estación del espacio). Lo fija esa animación al empezar el nivel.
+    /// </summary>
+    public static float RetrasoVictoria { get; set; }
+
     private void Start()
     {
         escena = SceneManager.GetActiveScene().name;
+        nivel = ProgresoJuego.NivelDe(escena);
 
         entregas = GestorEntregas.Instancia;
         camino = GestorCamino.Instancia;
@@ -70,6 +78,7 @@ public class PantallaFinNivel : MonoBehaviour
         }
         if (camino != null) camino.NivelTerminado -= AlTerminarCamino;
         if (congelado) Time.timeScale = 1f;
+        RetrasoVictoria = 0f;
     }
 
     // ------------------------------------------------------------------ eventos de los niveles
@@ -134,12 +143,12 @@ public class PantallaFinNivel : MonoBehaviour
         mostrando = true;
         gano = victoria;
 
-        if (victoria) ProgresoJuego.Registrar(escena, estrellas, puntos);
+        if (victoria) ProgresoJuego.Registrar(nivel, estrellas, puntos);
 
         // Un momento para ver el último aviso del HUD antes de tapar la pantalla.
-        yield return new WaitForSecondsRealtime(retrasoMostrar);
+        yield return new WaitForSecondsRealtime(retrasoMostrar + (victoria ? RetrasoVictoria : 0f));
 
-        siguiente = ProgresoJuego.SiguienteNivel(escena);
+        siguiente = ProgresoJuego.SiguienteNivel(nivel);
         OcultarOtrasInterfaces();
         Construir(victoria, estrellas, puntos, datos);
 
@@ -247,11 +256,11 @@ public class PantallaFinNivel : MonoBehaviour
         }
         else if (esFinal)
         {
-            titulo = "¡TURNO COMPLETADO!";
+            titulo = "¡CORONASTE EL JUEGO!";
             textoBoton = "VOLVER AL MENÚ";
             estrellasMostradas = Mathf.Clamp(Mathf.RoundToInt(ProgresoJuego.EstrellasPromedio), 1, 5);
             puntosMostrados = ProgresoJuego.PuntosTotales;
-            mensajeJefe = MensajesJefe[estrellasMostradas - 1];
+            mensajeJefe = "¡Eres el mejor repartidor de la galaxia!";
             datos = new[] { new Dato("Estrellas", $"{ProgresoJuego.EstrellasPromedio:0.0}") };
         }
         else
@@ -263,9 +272,9 @@ public class PantallaFinNivel : MonoBehaviour
 
         mensajeJefe = ConNombre(mensajeJefe);
 
-        int indice = ProgresoJuego.IndiceDe(escena);
+        int indice = ProgresoJuego.IndiceDe(nivel);
         string subtitulo = indice >= 0
-            ? $"NIVEL {indice + 1}/{ProgresoJuego.TotalNiveles}  ·  {ProgresoJuego.TituloDe(escena).ToUpperInvariant()}"
+            ? $"NIVEL {indice + 1}/{ProgresoJuego.TotalNiveles}  ·  {ProgresoJuego.TituloDe(nivel).ToUpperInvariant()}"
             : escena.ToUpperInvariant();
 
         // Canvas

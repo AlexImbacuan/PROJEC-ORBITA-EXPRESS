@@ -17,6 +17,8 @@ public class DisparosVuelo : MonoBehaviour
     private Rigidbody cuerpo;
     private ControladorMoto flotado;
     private Text texto;
+    private TMPro.TextMeshProUGUI textoPanel;
+    private readonly System.Collections.Generic.List<Image> balas = new System.Collections.Generic.List<Image>();
     private Material material;
     private int restantes;
     private bool miraPuesta;
@@ -178,8 +180,16 @@ public class DisparosVuelo : MonoBehaviour
 
     private void CrearContador()
     {
-        var hud = FindFirstObjectByType<HUDCamino>();
+        var hud = FindAnyObjectByType<HUDCamino>();
         if (hud == null) return;
+
+        // HUD con paneles (como el del camino): panel DISPAROS debajo del de energía.
+        var energia = hud.transform.Find("PanelEnergia") as RectTransform;
+        if (energia != null)
+        {
+            CrearPanel(hud.transform, energia);
+            return;
+        }
 
         var go = new GameObject("Disparos", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
         go.transform.SetParent(hud.transform, false);
@@ -200,8 +210,80 @@ public class DisparosVuelo : MonoBehaviour
         texto.raycastTarget = false;
     }
 
+    /// <summary>Panel con el mismo estilo del de energía: etiqueta, una fila de balas y el número.</summary>
+    private void CrearPanel(Transform hud, RectTransform energia)
+    {
+        var fondo = energia.GetComponent<Image>();
+        var go = new GameObject("PanelDisparos", typeof(RectTransform));
+        go.transform.SetParent(hud, false);
+        go.transform.SetSiblingIndex(energia.GetSiblingIndex() + 1); // debajo de la tarjeta de inicio
+        var rect = (RectTransform)go.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = energia.anchoredPosition + new Vector2(0f, -energia.sizeDelta.y - 16f);
+        rect.sizeDelta = new Vector2(energia.sizeDelta.x, 96f);
+        var img = go.AddComponent<Image>();
+        img.sprite = fondo.sprite;
+        img.type = fondo.type;
+        img.color = fondo.color;
+        img.raycastTarget = false;
+
+        // Franja de acento como la del panel de energía.
+        var acentoOriginal = energia.Find("Acento");
+        if (acentoOriginal != null)
+        {
+            var acento = Instantiate(acentoOriginal.gameObject, go.transform, false);
+            acento.name = "Acento";
+        }
+
+        var etiquetaOriginal = energia.Find("Etiqueta");
+        if (etiquetaOriginal != null)
+        {
+            var etiqueta = Instantiate(etiquetaOriginal.gameObject, go.transform, false).GetComponent<TMPro.TextMeshProUGUI>();
+            etiqueta.name = "Etiqueta";
+            etiqueta.text = "DISPAROS";
+        }
+
+        // Una "bala" por disparo, en filas de hasta 20.
+        int porFila = Mathf.Min(disparos, 20);
+        int filas = Mathf.CeilToInt(disparos / (float)porFila);
+        float ancho = Mathf.Min(18f, (energia.sizeDelta.x - 130f) / Mathf.Max(1, porFila) - 4f);
+        float alto = filas > 1 ? 13f : 30f;
+        for (int i = 0; i < disparos; i++)
+        {
+            var b = new GameObject("Bala", typeof(RectTransform)).AddComponent<Image>();
+            b.transform.SetParent(go.transform, false);
+            var rb = b.rectTransform;
+            rb.anchorMin = rb.anchorMax = rb.pivot = new Vector2(0f, 1f);
+            rb.anchoredPosition = new Vector2(26f + (i % porFila) * (ancho + 4f), -48f - (i / porFila) * (alto + 4f));
+            rb.sizeDelta = new Vector2(ancho, alto);
+            b.sprite = fondo.sprite;
+            b.type = Image.Type.Sliced;
+            b.raycastTarget = false;
+            balas.Add(b);
+        }
+
+        textoPanel = new GameObject("Numero", typeof(RectTransform)).AddComponent<TMPro.TextMeshProUGUI>();
+        textoPanel.transform.SetParent(go.transform, false);
+        var rt = textoPanel.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-24f, -44f);
+        rt.sizeDelta = new Vector2(90f, 40f);
+        textoPanel.fontSize = 34f;
+        textoPanel.fontStyle = TMPro.FontStyles.Bold;
+        textoPanel.alignment = TMPro.TextAlignmentOptions.Right;
+        textoPanel.color = Color.white;
+        textoPanel.raycastTarget = false;
+    }
+
     private void ActualizarTexto()
     {
+        if (textoPanel != null)
+        {
+            textoPanel.text = restantes.ToString();
+            textoPanel.color = restantes > 0 ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+            for (int i = 0; i < balas.Count; i++)
+                balas[i].color = i < restantes ? new Color(1f, 0.82f, 0.25f, 1f) : new Color(1f, 1f, 1f, 0.12f);
+        }
         if (texto == null) return;
         texto.text = "Disparos: " + restantes;
         texto.color = restantes > 0

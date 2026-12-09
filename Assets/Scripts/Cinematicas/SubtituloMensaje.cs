@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -32,6 +34,10 @@ public class SubtituloMensaje : MonoBehaviour
 
     private AudioSource fuente;
     private Vector2 posicionPanel;
+
+    private GameObject boton;
+    private Text textoBoton;
+    private bool pulsado;
 
     private void Awake()
     {
@@ -71,9 +77,14 @@ public class SubtituloMensaje : MonoBehaviour
         }
         textoEscribiendo.gameObject.SetActive(false);
 
-        // Tecleo letra por letra.
+        // Tecleo letra por letra (Enter o clic lo completa de una vez).
         for (int i = 0; i < mensaje.Length; i++)
         {
+            if (boton != null && QuiereAvanzar())
+            {
+                textoMensaje.text = mensaje;
+                break;
+            }
             char c = mensaje[i];
             textoMensaje.text = mensaje.Substring(0, i + 1);
             if (!char.IsWhiteSpace(c))
@@ -87,6 +98,91 @@ public class SubtituloMensaje : MonoBehaviour
             else if (c == '.' || c == '!' || c == '?') espera += pausaPunto;
             yield return new WaitForSeconds(espera);
         }
+    }
+
+    /// <summary>
+    /// Activa el modo con botón "Siguiente": deja espacio para el botón y permite completar
+    /// el tecleo con Enter. Lo usan los mensajes del jefe al empezar los niveles.
+    /// </summary>
+    public void UsarBoton()
+    {
+        if (boton == null) CrearBoton();
+    }
+
+    /// <summary>
+    /// Muestra el botón (con el texto indicado) y espera a que el jugador lo pulse:
+    /// clic en el botón, Enter o el botón A del mando. Así cada mensaje se lee a su ritmo.
+    /// </summary>
+    public IEnumerator EsperarSiguiente(string texto = "SIGUIENTE")
+    {
+        if (boton == null) CrearBoton();
+        textoBoton.text = texto + "   (Enter)";
+        boton.SetActive(true);
+        pulsado = false;
+        yield return null; // que la misma pulsación que completó el texto no cuente
+        while (!pulsado && !QuiereAvanzar())
+        {
+            // El botón late para que se note.
+            boton.transform.localScale = Vector3.one * (1f + 0.04f * Mathf.Sin(Time.unscaledTime * 5f));
+            yield return null;
+        }
+        boton.SetActive(false);
+        fuente.pitch = 1.3f;
+        fuente.PlayOneShot(sonidoTecla, volumenTecla * 1.5f);
+    }
+
+    private static bool QuiereAvanzar()
+    {
+        Keyboard teclado = Keyboard.current;
+        Gamepad mando = Gamepad.current;
+        return (teclado != null && (teclado.enterKey.wasPressedThisFrame || teclado.numpadEnterKey.wasPressedThisFrame))
+               || (mando != null && mando.buttonSouth.wasPressedThisFrame);
+    }
+
+    /// <summary>Botón naranja abajo a la derecha del panel; agranda el panel para que no tape el texto.</summary>
+    private void CrearBoton()
+    {
+        panel.sizeDelta += new Vector2(0f, 48f);
+        posicionPanel += new Vector2(0f, 24f);
+        panel.anchoredPosition = posicionPanel;
+
+        boton = new GameObject("Boton_Siguiente", typeof(RectTransform));
+        boton.transform.SetParent(panel, false);
+        var rect = (RectTransform)boton.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+        rect.anchoredPosition = new Vector2(-22f, 12f);
+        rect.sizeDelta = new Vector2(300f, 46f);
+        var fondo = boton.AddComponent<Image>();
+        fondo.color = new Color(1f, 0.55f, 0.12f);
+        var accion = boton.AddComponent<Button>();
+        accion.targetGraphic = fondo;
+        accion.onClick.AddListener(() => pulsado = true);
+
+        textoBoton = new GameObject("Texto", typeof(RectTransform)).AddComponent<Text>();
+        textoBoton.transform.SetParent(boton.transform, false);
+        var rt = textoBoton.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        textoBoton.font = textoMensaje.font;
+        textoBoton.fontSize = 24;
+        textoBoton.fontStyle = FontStyle.Bold;
+        textoBoton.alignment = TextAnchor.MiddleCenter;
+        textoBoton.color = new Color(0.08f, 0.07f, 0.1f);
+        textoBoton.raycastTarget = false;
+        boton.SetActive(false);
+
+        // Para poder hacer clic: el Canvas necesita un GraphicRaycaster y la escena un EventSystem.
+        var canvas = GetComponentInParent<Canvas>();
+        if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null) canvas.gameObject.AddComponent<GraphicRaycaster>();
+        if (grupo != null) { grupo.interactable = true; grupo.blocksRaycasts = true; }
+        if (EventSystem.current == null)
+        {
+            var es = new GameObject("EventSystem", typeof(EventSystem));
+            es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+        }
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
     }
 
     /// <summary>Desvanece el subtítulo.</summary>

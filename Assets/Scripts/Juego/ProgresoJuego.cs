@@ -55,6 +55,20 @@ public static class ProgresoJuego
         return -1;
     }
 
+    /// <summary>
+    /// Nivel al que pertenece una escena. Una copia de prueba como "NivelEspacio_Final"
+    /// cuenta como "NivelEspacio" (música, pantalla final, número de nivel).
+    /// </summary>
+    public static string NivelDe(string escena)
+    {
+        if (IndiceDe(escena) >= 0) return escena;
+        ConfiguracionJuego cfg = ConfiguracionJuego.Actual;
+        if (cfg == null) return escena;
+        foreach (var nivel in cfg.Niveles)
+            if (!string.IsNullOrEmpty(nivel.escena) && escena.StartsWith(nivel.escena + "_")) return nivel.escena;
+        return escena;
+    }
+
     public static int TotalNiveles => ConfiguracionJuego.Actual != null ? ConfiguracionJuego.Actual.Niveles.Count : 0;
 
     /// <summary>Escena del nivel que sigue, o null si esta es la última (o no es un nivel).</summary>
