@@ -533,7 +533,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 8876312599177178839, guid: 32a8b5e70e382da47b7eb7772185fbc0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 219300257}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 32a8b5e70e382da47b7eb7772185fbc0, type: 3}
 --- !u!114 &16669011 stripped
@@ -5631,6 +5634,133 @@ Transform:
   - {fileID: 844482516}
   m_Father: {fileID: 1749600818}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &219300256
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 219300257}
+  - component: {fileID: 219300258}
+  - component: {fileID: 219300259}
+  m_Layer: 0
+  m_Name: Luz_Personaje
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &219300257
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 219300256}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.3, z: -1.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 16669012}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!108 &219300258
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 219300256}
+  m_Enabled: 1
+  serializedVersion: 13
+  m_Type: 2
+  m_Color: {r: 0.75, g: 0.85, b: 1, a: 1}
+  m_Intensity: 1.4
+  m_Range: 5
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!114 &219300259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 219300256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &223259536
 GameObject:
   m_ObjectHideFlags: 0
@@ -45734,19 +45864,53 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7981092524958134605, guid: ac36b7cf8b142554b93b396aa1cc5aef, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1630431779}
   m_SourcePrefab: {fileID: 100100000, guid: ac36b7cf8b142554b93b396aa1cc5aef, type: 3}
 --- !u!114 &1630431777 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4208752709949377895, guid: ac36b7cf8b142554b93b396aa1cc5aef, type: 3}
   m_PrefabInstance: {fileID: 1630431776}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1630431778}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 156cbc08facd87a41b6122016100bbfc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControladorMoto
+--- !u!1 &1630431778 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7981092524958134605, guid: ac36b7cf8b142554b93b396aa1cc5aef, type: 3}
+  m_PrefabInstance: {fileID: 1630431776}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1630431779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1630431778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d0698054b791354fa06db23a6e0d129, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LucesMoto
+  posicionFaro: {x: 0, y: 0.84, z: 0.95}
+  tamanoLenteFaro: {x: 0.3, y: 0.17}
+  colorFaro: {r: 1, g: 0.95, b: 0.82, a: 1}
+  intensidadFaro: 8
+  alcanceFaro: 30
+  anguloFaro: 55
+  posicionStop: {x: 0.24, y: 0.6, z: -0.97}
+  tamanoLenteStop: {x: 0.18, y: 0.07}
+  colorStop: {r: 1, g: 0.08, b: 0.04, a: 1}
+  brilloStopEncendido: 0.3
+  intensidadLuzStop: 2
+  desaceleracionFreno: 12
+  encenderConConductor: 1
+  esperaEncendido: 0.35
 --- !u!1 &1634940926
 GameObject:
   m_ObjectHideFlags: 0
@@ -54334,7 +54498,10 @@ MonoBehaviour:
   invulnerableTrasGolpe: 1.2
   umbralAterrizaje: 0.6
   segundosParaEntregar: 120
+  usarAlturaComoCaida: 1
   alturaCaida: -6
+  mensajeCaida: "\xA1Ca\xEDste a un hueco!"
+  esperarInicio: 0
 --- !u!4 &1958247020
 Transform:
   m_ObjectHideFlags: 0
