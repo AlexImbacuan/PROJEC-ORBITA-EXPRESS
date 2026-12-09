@@ -3,7 +3,9 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Moto en el vacío: sin gravedad y sin suelo.
-/// W/S empujan, A/D giran, el ratón cabecea (con tope) y Shift es turbo.
+/// Avanza sola a velocidad de crucero. Flechas (o WASD): arriba/abajo suben y bajan la nariz,
+/// izquierda/derecha giran. Shift es turbo. El ratón queda libre para apuntar y disparar.
+/// (Con "avanceAutomatico" apagado vuelve al control anterior: W/S empujan y el ratón cabecea.)
 /// Va en la misma moto que ControladorMoto y lo apaga, para que los resortes
 /// del suelo no peleen con el vuelo. Solo se usa en el nivel de espacio.
 /// </summary>
@@ -11,6 +13,13 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody))]
 public class ControladorVuelo : MonoBehaviour
 {
+    [Header("Avance automático")]
+    [Tooltip("La moto avanza sola; las flechas solo la dirigen.")]
+    [SerializeField] private bool avanceAutomatico = true;
+    [SerializeField] private float velocidadCrucero = 12f;
+    [Tooltip("Qué tan rápido sube o baja la nariz con las flechas (grados por segundo).")]
+    [SerializeField] private float velocidadCabeceo = 90f;
+
     [Header("Empuje")]
     [SerializeField] private float aceleracion = 18f;
     [SerializeField] private float velocidadMaxima = 12f;
@@ -65,6 +74,10 @@ public class ControladorVuelo : MonoBehaviour
     {
         // El gestor ya montó al repartidor y encendió el flotado. Aquí se apaga.
         if (flotado != null) flotado.enabled = false;
+
+        // En el espacio no se puede bajar de la moto con E.
+        var conductor = FindAnyObjectByType<ConductorMoto>();
+        if (conductor != null) conductor.EntradaBloqueada = true;
         rb.useGravity = false;
 
         Vector3 euler = rb.rotation.eulerAngles;
@@ -81,6 +94,14 @@ public class ControladorVuelo : MonoBehaviour
         entrada = activo && accionMover != null ? accionMover.ReadValue<Vector2>() : Vector2.zero;
         turbo = activo && accionTurbo != null && accionTurbo.IsPressed();
         mirar = activo && accionMirar != null ? accionMirar.ReadValue<Vector2>() : Vector2.zero;
+
+        if (avanceAutomatico)
+        {
+            // Arriba sube la nariz, abajo la baja; al soltar se endereza sola.
+            float objetivo = -entrada.y * cabeceoMaximo;
+            pitch = Mathf.MoveTowards(pitch, objetivo, velocidadCabeceo * Time.deltaTime);
+            return;
+        }
 
         // El delta del ratón es por frame: se aplica aquí, no en FixedUpdate.
         bool esRaton = accionMirar != null && accionMirar.activeControl != null
@@ -117,6 +138,20 @@ public class ControladorVuelo : MonoBehaviour
 
         Vector3 adelante = rb.rotation * Vector3.forward;
         float velocidadAdelante = Vector3.Dot(rb.linearVelocity, adelante);
+
+        if (avanceAutomatico)
+        {
+            // Crucero: acelera hasta la velocidad fija (más con turbo). Sin control, se detiene.
+            bool activo = flotado == null || flotado.ControlActivo;
+            float deseada = activo ? velocidadCrucero * (turbo ? multiplicadorTurbo : 1f) : 0f;
+            float cambio = Mathf.Clamp(deseada - velocidadAdelante, -aceleracion * dt, aceleracion * dt);
+            rb.AddForce(adelante * (cambio / dt), ForceMode.Acceleration);
+
+            Vector3 deriva = Vector3.ProjectOnPlane(rb.linearVelocity, adelante);
+            rb.AddForce(-deriva * agarreLateral, ForceMode.Acceleration);
+            ultimaPosicion = rb.position;
+            return;
+        }
         float maxima = entrada.y >= 0f
             ? velocidadMaxima * (turbo ? multiplicadorTurbo : 1f)
             : velocidadMaximaReversa;

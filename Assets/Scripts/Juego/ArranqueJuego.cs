@@ -39,11 +39,12 @@ public static class ArranqueJuego
             return;
         }
 
-        AudioJuego.Asegurar().ConfigurarEscena(escena.name, cfg);
+        string nivel = ProgresoJuego.NivelDe(escena.name); // las copias de prueba cuentan como su nivel
+        AudioJuego.Asegurar().ConfigurarEscena(nivel, cfg);
 
         if (escena.name == cfg.EscenaMenu) ProgresoJuego.Reiniciar();
 
-        if (ProgresoJuego.IndiceDe(escena.name) < 0) return;
+        if (ProgresoJuego.IndiceDe(nivel) < 0) return;
 
         new GameObject("FinDeNivel").AddComponent<PantallaFinNivel>();
         new GameObject("SonidosRuta").AddComponent<SonidosRuta>();

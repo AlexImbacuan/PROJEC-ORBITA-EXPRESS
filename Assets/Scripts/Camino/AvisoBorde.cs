@@ -35,7 +35,8 @@ public class AvisoBorde : MonoBehaviour
         evaluado = origen;
         evaluadoEnFrame = Time.frameCount;
 
-        if (GestorCamino.Instancia == null || GestorCamino.Instancia.EstadoActual != GestorCamino.Estado.Jugando)
+        if (GestorCamino.Instancia == null || GestorCamino.Instancia.EstadoActual != GestorCamino.Estado.Jugando
+            || GestorCamino.Instancia.EnLlegada)
         {
             Quitar();
             return;

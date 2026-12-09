@@ -13,6 +13,8 @@ public class ZonaCamino : MonoBehaviour
 
     [SerializeField] private Tipo tipo = Tipo.PuntoControl;
 
+    public bool EsMeta => tipo == Tipo.Meta;
+
     private void Reset()
     {
         GetComponent<Collider>().isTrigger = true;

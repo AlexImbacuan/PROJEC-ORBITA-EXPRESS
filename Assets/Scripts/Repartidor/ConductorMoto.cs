@@ -50,6 +50,9 @@ public class ConductorMoto : MonoBehaviour
     /// </summary>
     public bool EntradaBloqueada { get; set; }
 
+    /// <summary>Distancia (m) a la que alcanza a subirse a una moto con E.</summary>
+    public float RadioDeteccion => radioDeteccion;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -109,6 +112,25 @@ public class ConductorMoto : MonoBehaviour
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Tumba al conductor de la moto (un choque fuerte): queda suelto, sin control propio,
+    /// con la animación de caída. Quien lo derribó lo mueve y luego lo vuelve a subir con SubirA.
+    /// </summary>
+    public void Derribar()
+    {
+        if (!Montado) return;
+        ControladorMoto moto = motoActual;
+        motoActual = null;
+        moto.ControlActivo = false;
+        transform.SetParent(null, true);
+
+        if (animator != null)
+        {
+            animator.SetBool(ParamManejando, false);
+            animator.SetTrigger("CaerMoto");
+        }
     }
 
     private void IntentarBajar()

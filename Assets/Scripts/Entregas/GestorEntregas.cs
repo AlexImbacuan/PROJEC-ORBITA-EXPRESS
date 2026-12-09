@@ -23,6 +23,7 @@ public struct ResultadoEntrega
     public float integridad;    // 0-100 al momento de entregar
     public int estrellas;       // 1-5
     public int propina;
+    public Vector3 posicion;    // dónde se entregó (para celebrarlo ahí)
 }
 
 /// <summary>
@@ -38,6 +39,9 @@ public class GestorEntregas : MonoBehaviour
     public static GestorEntregas Instancia { get; private set; }
 
     [Header("Ruta")]
+    [Tooltip("Aviso al empezar el nivel. Vacío si otro lo explica (por ejemplo el mensaje del jefe).")]
+    [SerializeField] private string mensajeInicial = "Recoge los pedidos en el anillo naranja (sigue la flecha)";
+
     [Tooltip("Entregas en el orden en que se deben hacer.")]
     [SerializeField] private List<DatosEntrega> ruta = new List<DatosEntrega>();
 
@@ -68,6 +72,9 @@ public class GestorEntregas : MonoBehaviour
     public float Integridad { get; private set; } = 100f;
     public int PuntosTotales { get; private set; }
 
+    /// <summary>Destino de la entrega número i de la ruta (0 = la primera).</summary>
+    public PuntoEntrega DestinoDe(int i) => i >= 0 && i < ruta.Count ? ruta[i].destino : null;
+
     public DatosEntrega PedidoActual =>
         Estado == EstadoRuta.EnRuta && IndiceActual < ruta.Count ? ruta[IndiceActual] : null;
 
@@ -82,6 +89,22 @@ public class GestorEntregas : MonoBehaviour
             return Mathf.Clamp01(1f - transcurrido / pedido.segundosParaEnfriarse) * 100f;
         }
     }
+
+    /// <summary>
+    /// Segundos que le quedan a toda la ruta: una sola cuenta regresiva desde la recogida
+    /// hasta el plazo del último pedido (no se reinicia al entregar cada uno).
+    /// </summary>
+    public float TiempoRestanteRuta
+    {
+        get
+        {
+            if (Estado != EstadoRuta.EnRuta || ruta.Count == 0) return 0f;
+            return Mathf.Max(0f, ruta[ruta.Count - 1].segundosParaEnfriarse - (Time.time - tiempoRecogida));
+        }
+    }
+
+    /// <summary>Plazo total de la ruta (segundos del último pedido).</summary>
+    public float TiempoTotalRuta => ruta.Count > 0 ? ruta[ruta.Count - 1].segundosParaEnfriarse : 0f;
 
     /// <summary>Segundos que le quedan al pedido actual antes de quedar frío.</summary>
     public float TiempoRestante
@@ -113,7 +136,7 @@ public class GestorEntregas : MonoBehaviour
     private void Start()
     {
         ActualizarMarcadores();
-        Mostrar("Ve a la pizzería a recoger los pedidos");
+        if (!string.IsNullOrEmpty(mensajeInicial)) Mostrar(mensajeInicial);
     }
 
     /// <summary>Lo llama el PuntoRecogida cuando llega el repartidor.</summary>
@@ -192,7 +215,8 @@ public class GestorEntregas : MonoBehaviour
             temperatura = temperatura,
             integridad = Integridad,
             estrellas = 1 + Mathf.RoundToInt(calidad * 4f),
-            propina = Mathf.RoundToInt(propinaMaxima * calidad)
+            propina = Mathf.RoundToInt(propinaMaxima * calidad),
+            posicion = pedido.destino != null ? pedido.destino.transform.position : Vector3.zero
         };
     }
 

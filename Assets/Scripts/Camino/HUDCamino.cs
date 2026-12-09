@@ -165,6 +165,14 @@ public class HUDCamino : MonoBehaviour
 
     private void MostrarFinal(bool gano)
     {
+        // Si el nivel tiene la pantalla de fin de nivel (estrellas y botones), ella da el aviso:
+        // el HUD no muestra el suyo ni el mensaje de "pizza entregada", para no repetir.
+        if (FindAnyObjectByType<PantallaFinNivel>() != null)
+        {
+            if (textoMensaje != null) textoMensaje.text = "";
+            mensajeHasta = float.MaxValue;
+            return;
+        }
         if (panelFinal == null) return;
         StartCoroutine(MostrarFinalTrasEspera(gano));
     }

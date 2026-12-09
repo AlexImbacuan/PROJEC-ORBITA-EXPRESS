@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConfiguracionJuego
   escenaMenu: MenuPrincipal
   niveles:
-  - escena: Nivel1
-    titulo: Planeta helado
   - escena: NivelCamino
     titulo: "Camino de la monta\xF1a"
   - escena: NivelLuna
