@@ -66,8 +66,11 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
 
     [Header("Mensaje del jefe")]
     [SerializeField] private string remitente = "EL JEFE · ÓRBITA EXPRESS";
+    [Tooltip("{nombre} se cambia por el nombre que el jugador escribió en el menú principal.")]
     [TextArea(2, 4)]
-    [SerializeField] private string mensaje = "¡Apúrate, que la pizza se enfría y no podemos regalar más pizzas!";
+    [SerializeField] private string mensaje = "¡{nombre}, apúrate, que la pizza se enfría y no podemos regalar más pizzas!";
+    [Tooltip("Se usa en {nombre} si el jugador nunca escribió un nombre.")]
+    [SerializeField] private string nombrePorDefecto = "repartidor";
     [Tooltip("Segundos que se ve \"escribiendo...\" antes del mensaje.")]
     [SerializeField] private float tiempoEscribiendo = 1.3f;
 
@@ -168,7 +171,7 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
         }, 40f);
         yield return new WaitForSeconds(0.6f);
 
-        Coroutine tecleo = StartCoroutine(subtitulo.Mostrar(remitente, mensaje, tiempoEscribiendo));
+        Coroutine tecleo = StartCoroutine(subtitulo.Mostrar(remitente, MensajeConNombre(), tiempoEscribiendo));
         yield return new WaitForSeconds(2.2f);
 
         // --- Plano 3: de espaldas; se nota que mira el celular (su brillo) sin ver las manos.
@@ -391,8 +394,8 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
         // Velocidad normalizada que espera el Blend Tree: 0.5 = caminar, 1 = correr.
         float paramAnimacion = velocidad <= 2f ? 0.5f * velocidad / 2f : 0.5f + 0.5f * Mathf.InverseLerp(2f, 5.5f, velocidad);
 
-        Vector3 ultimaPosicion = repartidor.position;
         float tiempoSinAvanzar = 0f;
+        int cuadrosSinAvanzar = 0;
 
         while (true)
         {
@@ -401,21 +404,26 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
             float distancia = delta.magnitude;
             if (distancia < tolerancia || distancia < velocidad * Time.deltaTime) break;
 
-            // ¿Está trabado? Si casi no avanza durante 0.2 s, se da por llegado.
-            Vector3 avance = repartidor.position - ultimaPosicion;
+            Vector3 direccion = delta / distancia;
+            repartidor.rotation = Quaternion.RotateTowards(repartidor.rotation, Quaternion.LookRotation(direccion), 600f * Time.deltaTime);
+
+            Vector3 antes = repartidor.position;
+            controller.Move((direccion * velocidad + Vector3.down * 2f) * Time.deltaTime);
+            animator.SetFloat(ParamVelocidad, paramAnimacion, 0.1f, Time.deltaTime);
+
+            // ¿Está trabado? Se compara lo que avanzó en ESTE cuadro con lo que debía avanzar.
+            // Pide varios cuadros seguidos para que un juego lento (pocos FPS) no lo dé por trabado.
+            Vector3 avance = repartidor.position - antes;
             avance.y = 0f;
-            tiempoSinAvanzar = avance.magnitude < velocidad * Time.deltaTime * 0.3f ? tiempoSinAvanzar + Time.deltaTime : 0f;
-            ultimaPosicion = repartidor.position;
-            if (tiempoSinAvanzar > 0.2f)
+            bool trabado = avance.magnitude < velocidad * Time.deltaTime * 0.3f;
+            tiempoSinAvanzar = trabado ? tiempoSinAvanzar + Time.deltaTime : 0f;
+            cuadrosSinAvanzar = trabado ? cuadrosSinAvanzar + 1 : 0;
+            if (tiempoSinAvanzar > 0.2f && cuadrosSinAvanzar >= 5)
             {
                 Debug.LogWarning($"Cinemática: el repartidor se trabó a {distancia:0.00} m de su destino. Revisa el marcador o los colisionadores cercanos.", this);
                 break;
             }
 
-            Vector3 direccion = delta / distancia;
-            repartidor.rotation = Quaternion.RotateTowards(repartidor.rotation, Quaternion.LookRotation(direccion), 600f * Time.deltaTime);
-            controller.Move((direccion * velocidad + Vector3.down * 2f) * Time.deltaTime);
-            animator.SetFloat(ParamVelocidad, paramAnimacion, 0.1f, Time.deltaTime);
             yield return null;
         }
 
@@ -679,6 +687,18 @@ public class CinematicaSalidaPizzeria : MonoBehaviour
     {
         x = Mathf.Clamp01(x);
         return x * x * (3f - 2f * x);
+    }
+
+    /// <summary>
+    /// El mensaje del jefe con el nombre del repartidor (el que se escribió en el menú),
+    /// con mayúscula al inicio de cada palabra: "alex franco" → "Alex Franco".
+    /// </summary>
+    private string MensajeConNombre()
+    {
+        string nombre = DatosJugador.Nombre;
+        if (string.IsNullOrEmpty(nombre)) nombre = nombrePorDefecto;
+        nombre = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(nombre.ToLower());
+        return mensaje.Replace("{nombre}", nombre);
     }
 
     private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
