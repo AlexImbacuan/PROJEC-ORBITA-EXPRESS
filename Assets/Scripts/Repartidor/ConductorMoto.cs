@@ -50,6 +50,9 @@ public class ConductorMoto : MonoBehaviour
     /// </summary>
     public bool EntradaBloqueada { get; set; }
 
+    /// <summary>Distancia (m) a la que alcanza a subirse a una moto con E.</summary>
+    public float RadioDeteccion => radioDeteccion;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();

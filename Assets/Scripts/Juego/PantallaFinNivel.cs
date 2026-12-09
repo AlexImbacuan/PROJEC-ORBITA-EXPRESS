@@ -90,7 +90,7 @@ public class PantallaFinNivel : MonoBehaviour
         var datos = new[]
         {
             new Dato("Entregas", $"{estrellasEntregas.Count}/{entregas.TotalEntregas}"),
-            new Dato("Caja", $"{entregas.Integridad:0}%")
+            new Dato("Energía", $"{entregas.Integridad:0}%")
         };
         StartCoroutine(Mostrar(true, estrellas, entregas.PuntosTotales, datos));
     }

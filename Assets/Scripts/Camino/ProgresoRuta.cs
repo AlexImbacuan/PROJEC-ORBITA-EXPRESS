@@ -4,12 +4,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Dos paneles más para el HUD del camino (se arman por código dentro del Canvas del HUD):
-/// - RUTA DE ENTREGA (arriba a la derecha): una pista con la moto avanzando hacia la casa del cliente,
-///   los puntos de control que se van encendiendo y los metros que faltan.
+/// Dos paneles más para el HUD de los niveles (se arman por código dentro del Canvas del HUD):
+/// - RUTA DE ENTREGA (arriba a la derecha): una pista con la moto avanzando hacia el destino final,
+///   las paradas que se van encendiendo, los metros que faltan y una flecha que apunta al objetivo.
 /// - VELOCIDAD (abajo a la derecha): km/h y una barra por segmentos; con turbo se pone azul.
-/// La ruta se arma sola: inicio del GestorCamino → puntos de control (en orden de cercanía) → meta.
-/// Va en el objeto del HUD, junto a HUDCamino.
+/// Se adapta solo al tipo de nivel:
+/// - Camino (GestorCamino): inicio → puntos de control (en orden de cercanía) → meta.
+/// - Entregas (GestorEntregas): punto de recogida → cada cliente de la ruta, en orden.
+/// Va en el objeto del HUD.
 /// </summary>
 public class ProgresoRuta : MonoBehaviour
 {
@@ -23,10 +25,18 @@ public class ProgresoRuta : MonoBehaviour
     private static readonly Color Azul = new Color(0.35f, 0.7f, 1f);
     private static readonly Color Apagado = new Color(1f, 1f, 1f, 0.15f);
 
-    private GestorCamino gestor;
+    public static ProgresoRuta Instancia { get; private set; }
+
+    /// <summary>Hacia dónde hay que ir ahora (null si no hay objetivo). Lo usa la flecha 3D.</summary>
+    public Vector3? Objetivo { get; private set; }
+
+    private GestorCamino camino;
+    private GestorEntregas entregas;
+    private PuntoRecogida recogida;
     private ControladorMoto moto;
     private Rigidbody rbMoto;
     private ConductorMoto repartidor;
+    private Camera camara;
 
     // Ruta en el plano XZ.
     private readonly List<Vector3> puntos = new List<Vector3>();
@@ -38,34 +48,51 @@ public class ProgresoRuta : MonoBehaviour
     private RectTransform pista;
     private Image relleno;
     private RectTransform marcador;
+    private RectTransform flecha;
     private readonly List<Image> controles = new List<Image>();
     private readonly List<float> fraccionControles = new List<float>();
     private TextMeshProUGUI textoDistancia;
     private TextMeshProUGUI textoControles;
+    private TextMeshProUGUI etiquetaRuta;
+    private Vector3 inicioJugador;
+    private int tramoAnterior = -1;
     private TextMeshProUGUI textoVelocidad;
     private readonly List<Image> segmentosVelocidad = new List<Image>();
     private float velocidadMostrada;
+    private float anguloFlecha;
 
-    private static Sprite spriteCirculo, spriteRombo, spriteCasa;
+    private static Sprite spriteCirculo, spriteRombo, spriteCasa, spriteFlecha;
+
+    private void Awake() => Instancia = this;
+
+    private void OnDestroy()
+    {
+        if (Instancia == this) Instancia = null;
+    }
 
     private void Start()
     {
-        gestor = GestorCamino.Instancia;
+        camino = GestorCamino.Instancia;
+        entregas = GestorEntregas.Instancia;
+        recogida = FindAnyObjectByType<PuntoRecogida>();
         moto = FindAnyObjectByType<ControladorMoto>();
         rbMoto = moto != null ? moto.GetComponent<Rigidbody>() : null;
         repartidor = FindAnyObjectByType<ConductorMoto>();
-        if (gestor == null || moto == null) { enabled = false; return; }
+        camara = Camera.main;
+        if ((camino == null && entregas == null) || moto == null) { enabled = false; return; }
 
-        ArmarRuta();
+        inicioJugador = Plano(repartidor != null ? repartidor.transform.position : moto.transform.position);
+        if (camino != null) ArmarRutaCamino();
+        else ArmarRutaEntregas();
         ConstruirPanelRuta();
         ConstruirPanelVelocidad();
     }
 
     // ------------------------------------------------------------------ ruta
 
-    private void ArmarRuta()
+    private void ArmarRutaCamino()
     {
-        Vector3 inicio = gestor.PuntoInicio != null ? gestor.PuntoInicio.position : moto.transform.position;
+        Vector3 inicio = camino.PuntoInicio != null ? camino.PuntoInicio.position : moto.transform.position;
         Vector3 meta = inicio;
         var pendientes = new List<Vector3>();
         foreach (ZonaCamino z in FindObjectsByType<ZonaCamino>())
@@ -86,7 +113,24 @@ public class ProgresoRuta : MonoBehaviour
             puntos.Add(Plano(actual));
         }
         puntos.Add(Plano(meta));
+        CalcularLargos();
+    }
 
+    private void ArmarRutaEntregas()
+    {
+        puntos.Add(Plano(recogida != null ? recogida.transform.position : moto.transform.position));
+        for (int i = 0; i < entregas.TotalEntregas; i++)
+        {
+            PuntoEntrega destino = entregas.DestinoDe(i);
+            if (destino != null) puntos.Add(Plano(destino.transform.position));
+        }
+        CalcularLargos();
+        // En las entregas la pista muestra un solo tramo a la vez (hasta el pedido actual): sin paradas intermedias.
+        fraccionControles.Clear();
+    }
+
+    private void CalcularLargos()
+    {
         acumulado.Add(0f);
         for (int i = 1; i < puntos.Count; i++)
             acumulado.Add(acumulado[i - 1] + Vector3.Distance(puntos[i - 1], puntos[i]));
@@ -97,12 +141,12 @@ public class ProgresoRuta : MonoBehaviour
 
     private static Vector3 Plano(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
-    /// <summary>Distancia recorrida a lo largo de la ruta (proyección sobre el tramo más cercano).</summary>
-    private float Recorrido(Vector3 pos)
+    /// <summary>Distancia recorrida a lo largo de los tramos [desde, hasta) (proyección sobre el más cercano).</summary>
+    private float Recorrido(Vector3 pos, int desde, int hasta)
     {
         pos = Plano(pos);
-        float mejor = float.MaxValue, resultado = 0f;
-        for (int i = 1; i < puntos.Count; i++)
+        float mejor = float.MaxValue, resultado = acumulado[Mathf.Clamp(desde, 0, acumulado.Count - 1)];
+        for (int i = Mathf.Max(1, desde + 1); i <= Mathf.Min(hasta, puntos.Count - 1); i++)
         {
             Vector3 a = puntos[i - 1], b = puntos[i];
             Vector3 ab = b - a;
@@ -117,26 +161,41 @@ public class ProgresoRuta : MonoBehaviour
     {
         bool aPie = repartidor != null && !repartidor.Montado;
         Vector3 pos = aPie ? repartidor.transform.position : moto.transform.position;
-        progreso = Recorrido(pos);
-        if (gestor.EstadoActual == GestorCamino.Estado.Ganado) progreso = largo;
-        progresoMostrado = Mathf.Lerp(progresoMostrado, progreso, 1f - Mathf.Exp(-6f * Time.deltaTime));
 
+        Vector3? objetivo;
+        int pasados;
+        string resumen;
+        if (camino != null) ActualizarCamino(pos, out objetivo, out pasados, out resumen);
+        else ActualizarEntregas(pos, out objetivo, out pasados, out resumen);
+        Objetivo = objetivo;
+
+        progresoMostrado = Mathf.Lerp(progresoMostrado, progreso, 1f - Mathf.Exp(-6f * Time.deltaTime));
         float f = progresoMostrado / largo;
         relleno.fillAmount = f;
         marcador.anchoredPosition = new Vector2(f * pista.sizeDelta.x, 0f);
         marcador.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.time * 6f));
 
-        int pasados = 0;
         for (int i = 0; i < controles.Count; i++)
-        {
-            bool pasado = progreso / largo >= fraccionControles[i] - 0.005f;
-            if (pasado) pasados++;
-            controles[i].color = pasado ? Naranja : new Color(1f, 1f, 1f, 0.35f);
-        }
+            controles[i].color = i < pasados ? Naranja : new Color(1f, 1f, 1f, 0.35f);
+        textoControles.text = resumen;
 
-        int metros = Mathf.Max(0, Mathf.RoundToInt(largo - progreso));
-        textoDistancia.text = metros > 0 ? $"{metros} m" : "¡LLEGASTE!";
-        textoControles.text = $"CONTROLES {pasados}/{controles.Count}";
+        // Distancia y flecha hacia el objetivo (relativa a hacia dónde mira la cámara).
+        if (objetivo.HasValue)
+        {
+            Vector3 hacia = Plano(objetivo.Value - pos);
+            int metros = Mathf.RoundToInt(hacia.magnitude);
+            textoDistancia.text = metros > 3 ? $"{metros} m" : "¡AQUÍ!";
+            Vector3 frente = camara != null ? Plano(camara.transform.forward) : Plano(moto.transform.forward);
+            float angulo = Vector3.SignedAngle(frente, hacia, Vector3.up);
+            anguloFlecha = Mathf.LerpAngle(anguloFlecha, -angulo, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            flecha.localRotation = Quaternion.Euler(0f, 0f, anguloFlecha);
+            flecha.gameObject.SetActive(true);
+        }
+        else
+        {
+            textoDistancia.text = "¡LISTO!";
+            flecha.gameObject.SetActive(false);
+        }
 
         // Velocidad.
         Vector3 v = aPie ? Vector3.zero : (rbMoto != null ? rbMoto.linearVelocity : Vector3.zero);
@@ -153,20 +212,82 @@ public class ProgresoRuta : MonoBehaviour
         }
     }
 
+    private void ActualizarCamino(Vector3 pos, out Vector3? objetivo, out int pasados, out string resumen)
+    {
+        progreso = camino.EstadoActual == GestorCamino.Estado.Ganado ? largo : Recorrido(pos, 0, puntos.Count - 1);
+        pasados = 0;
+        for (int i = 0; i < fraccionControles.Count; i++)
+            if (progreso / largo >= fraccionControles[i] - 0.005f) pasados++;
+        resumen = $"CONTROLES {pasados}/{fraccionControles.Count}";
+        objetivo = camino.EstadoActual == GestorCamino.Estado.Ganado ? (Vector3?)null : puntos[Mathf.Min(pasados + 1, puntos.Count - 1)];
+    }
+
+    private void ActualizarEntregas(Vector3 pos, out Vector3? objetivo, out int pasados, out string resumen)
+    {
+        switch (entregas.Estado)
+        {
+            case GestorEntregas.EstadoRuta.SinRecoger:
+                etiquetaRuta.text = "RECOGER EN: LA TIENDA";
+                resumen = $"PRIMERO RECOGE LOS {entregas.TotalEntregas} PEDIDOS";
+                objetivo = recogida != null ? recogida.transform.position : (Vector3?)null;
+                Tramo(-1, inicioJugador, pos, objetivo);
+                break;
+
+            case GestorEntregas.EstadoRuta.EnRuta:
+                int i = entregas.IndiceActual;
+                DatosEntrega pedido = entregas.PedidoActual;
+                etiquetaRuta.text = "ENTREGAR A: " + pedido.cliente.ToUpperInvariant();
+                resumen = $"PEDIDO {i + 1} DE {entregas.TotalEntregas}";
+                objetivo = pedido.destino != null ? pedido.destino.transform.position : (Vector3?)null;
+                Tramo(i, puntos[Mathf.Min(i, puntos.Count - 1)], pos, objetivo);
+                break;
+
+            default:
+                etiquetaRuta.text = "RUTA COMPLETADA";
+                progreso = largo;
+                resumen = "¡TODOS LOS PEDIDOS ENTREGADOS!";
+                objetivo = null;
+                break;
+        }
+        pasados = 0;
+    }
+
+    /// <summary>Avance dentro del tramo actual (de la parada anterior al objetivo), según lo que falta.</summary>
+    private void Tramo(int indice, Vector3 desde, Vector3 pos, Vector3? hasta)
+    {
+        if (!hasta.HasValue) { progreso = 0f; return; }
+        float total = Mathf.Max(1f, Vector3.Distance(Plano(desde), Plano(hasta.Value)));
+        float falta = Vector3.Distance(Plano(pos), Plano(hasta.Value));
+        progreso = Mathf.Clamp01(1f - falta / total) * largo;
+        if (indice != tramoAnterior)
+        {
+            // Empieza un tramo nuevo: la moto vuelve al inicio de la pista.
+            tramoAnterior = indice;
+            progresoMostrado = progreso;
+        }
+    }
+
     // ------------------------------------------------------------------ interfaz
 
     private void ConstruirPanelRuta()
     {
-        RectTransform panel = Panel("PanelRuta", new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(460f, 150f));
-        Texto(panel, "Etiqueta", new Vector2(0f, 1f), new Vector2(26f, -10f), new Vector2(260f, 34f), 26f, Crema,
-              FontStyles.Bold, TextAlignmentOptions.TopLeft, "RUTA DE ENTREGA");
+        RectTransform panel = Panel("PanelRuta", new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(540f, 150f));
+        etiquetaRuta = Texto(panel, "Etiqueta", new Vector2(0f, 1f), new Vector2(26f, -10f), new Vector2(340f, 34f), 24f, Crema,
+                             FontStyles.Bold, TextAlignmentOptions.TopLeft, "RUTA DE ENTREGA");
+        etiquetaRuta.enableAutoSizing = true;
+        etiquetaRuta.fontSizeMin = 16f;
+        etiquetaRuta.fontSizeMax = 24f;
         textoDistancia = Texto(panel, "Distancia", new Vector2(1f, 1f), new Vector2(-22f, -6f), new Vector2(180f, 40f), 32f,
                                Color.white, FontStyles.Bold, TextAlignmentOptions.TopRight, "");
-        textoControles = Texto(panel, "Controles", new Vector2(0f, 0f), new Vector2(26f, 12f), new Vector2(300f, 26f), 19f,
+        textoControles = Texto(panel, "Controles", new Vector2(0f, 0f), new Vector2(26f, 12f), new Vector2(450f, 26f), 19f,
                                new Color(1f, 1f, 1f, 0.6f), FontStyles.Normal, TextAlignmentOptions.BottomLeft, "");
 
+        // Flecha que apunta hacia el objetivo actual.
+        if (spriteFlecha == null) spriteFlecha = CrearForma(Flecha);
+        flecha = Imagen(panel, "Flecha", new Vector2(1f, 1f), new Vector2(-150f, -30f), new Vector2(44f, 44f), Naranja, spriteFlecha).rectTransform;
+
         // Pista
-        const float ancho = 360f;
+        const float ancho = 440f;
         var fondo = Imagen(panel, "Pista", new Vector2(0f, 1f), new Vector2(34f, -80f), new Vector2(ancho, 10f), Apagado, null);
         fondo.rectTransform.pivot = new Vector2(0f, 0.5f);
         pista = fondo.rectTransform;
@@ -270,6 +391,9 @@ public class ProgresoRuta : MonoBehaviour
     private delegate bool Forma(Vector2 p); // p en [-1, 1]
 
     private static bool Circulo(Vector2 p) => p.sqrMagnitude <= 1f;
+    private static bool Flecha(Vector2 p) =>
+        (p.y >= 0.05f && Mathf.Abs(p.x) <= (0.95f - p.y) * 0.95f) ||              // punta
+        (p.y < 0.1f && p.y >= -0.9f && Mathf.Abs(p.x) <= 0.28f);               // cola
     private static bool Rombo(Vector2 p) => Mathf.Abs(p.x) + Mathf.Abs(p.y) <= 0.95f;
 
     private static bool Casa(Vector2 p)
