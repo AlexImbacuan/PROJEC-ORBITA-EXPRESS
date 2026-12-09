@@ -57,6 +57,8 @@ public class GestorCamino : MonoBehaviour
     public int CeldasMaximas => celdasMaximas;
     public float TiempoRestante { get; private set; }
     public float TiempoTotal => segundosParaEntregar;
+    /// <summary>Dónde empieza el nivel (lo usa la barra de progreso de la ruta).</summary>
+    public Transform PuntoInicio => puntoInicio;
 
     private Transform puntoControl;
     private float invulnerableHasta;
