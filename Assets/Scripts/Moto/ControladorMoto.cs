@@ -30,6 +30,9 @@ public class ControladorMoto : MonoBehaviour
     [SerializeField] private float velocidadGiro = 100f;
     [Tooltip("Qué tan rápido alcanza (o frena) el giro. Más alto = más preciso.")]
     [SerializeField] private float respuestaGiro = 6f;
+    [Tooltip("Apagado (recomendado): A siempre gira la nariz a la izquierda y D a la derecha, como la cámara.\n" +
+             "Encendido: en reversa el giro se invierte, como un carro real (confunde con la cámara detrás).")]
+    [SerializeField] private bool invertirGiroEnReversa = false;
     [Tooltip("Qué tanto evita deslizarse de lado. Bajo = resbala (útil para hielo).")]
     [SerializeField] private float agarreLateral = 4f;
     [Tooltip("Qué tan rápido se detiene al soltar el acelerador.")]
@@ -240,8 +243,10 @@ public class ControladorMoto : MonoBehaviour
 
     private void Girar()
     {
-        // En reversa el giro se invierte, como en un vehículo real.
-        float sentido = VelocidadAdelante < -0.5f ? -1f : 1f;
+        // Opcional: en reversa el giro se invierte, como en un vehículo real. Solo si el jugador está
+        // retrocediendo a propósito (S); un rebote hacia atrás tras un choque nunca invierte el giro.
+        bool enReversa = invertirGiroEnReversa && entrada.y < -0.01f && VelocidadAdelante < -0.5f;
+        float sentido = enReversa ? -1f : 1f;
 
         // Se fija la velocidad de giro deseada: al soltar la tecla el objetivo es 0 y deja de girar.
         float giroDeseado = entrada.x * sentido * velocidadGiro * Mathf.Deg2Rad;
