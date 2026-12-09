@@ -4,8 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Hace que la meta (la casa del cliente) se reconozca de lejos y celebre la llegada:
 /// - Una pizza gigante flota, gira y brilla sobre la casa (se arma con primitivas).
-/// - Al ganar el nivel salen fuegos artificiales con los colores de Órbita Express
-///   y el cliente celebra (ClienteMeta).
+/// - Al ganar el nivel salen fuegos artificiales con los colores de Órbita Express.
 /// Va en el objeto raíz de la meta (Meta_Cliente).
 /// </summary>
 public class MetaEntrega : MonoBehaviour
@@ -27,9 +26,6 @@ public class MetaEntrega : MonoBehaviour
     [SerializeField] private float duracionFuegos = 3f;
     [Tooltip("Sonido de cada estallido (opcional).")]
     [SerializeField] private AudioClip sonidoEstallido;
-
-    [Header("Cliente")]
-    [SerializeField] private ClienteMeta cliente;
 
     private static readonly Color[] ColoresEmpresa =
     {
@@ -75,7 +71,6 @@ public class MetaEntrega : MonoBehaviour
     {
         if (!gano) return;
         celebrando = true;
-        if (cliente != null) cliente.Celebrar();
         StartCoroutine(Fuegos());
     }
 
