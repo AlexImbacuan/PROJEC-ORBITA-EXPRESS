@@ -45,6 +45,12 @@ public class BalanceoFlotante : MonoBehaviour
     private float alabeo;
     private float cabeceo;
 
+    /// <summary>Posición local del Modelo en reposo (sin flotar ni inclinarse).</summary>
+    public Vector3 PosicionReposo => posicionInicial;
+
+    /// <summary>Rotación local del Modelo en reposo (sin flotar ni inclinarse).</summary>
+    public Quaternion RotacionReposo => rotacionInicial;
+
     private void Awake()
     {
         posicionInicial = transform.localPosition;
